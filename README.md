@@ -17,9 +17,10 @@ Sistema de gestión para un club de básquetbol. Usa **Google Sheets** como base
 
 | Archivo | Para qué sirve |
 |---|---|
-| `Code.gs` | Servidor (Apps Script): crea las hojas, guarda los datos y genera los PDF y Excel |
-| `Index.html` | Pantalla del sistema (va en Apps Script con el nombre `Index`) |
-| `hostinger/index.html` | Página para tu dominio en Hostinger, que muestra el sistema de Google |
+| `apps-script/Code.gs` | Servidor (Apps Script): crea las hojas, guarda los datos y genera los PDF y Excel |
+| `apps-script/Index.html` | Pantalla del sistema (va en Apps Script con el nombre `Index`) |
+| `index.html` | Página que Hostinger publica automáticamente desde este repositorio y que muestra el sistema de Google |
+| `.htaccess` | Impide que la carpeta `apps-script` y los archivos de código se vean desde la web |
 
 ## Instalación rápida
 
@@ -33,8 +34,10 @@ Sistema de gestión para un club de básquetbol. Usa **Google Sheets** como base
 
 ### Publicar en Hostinger
 
-1. En `hostinger/index.html`, reemplaza `PEGA_AQUI_TU_URL` por tu enlace `/exec`. Aparece en 2 lugares.
-2. Sube el archivo a `public_html`.
+Hostinger publica este repositorio automáticamente cada vez que se sube un cambio a `main`.
+
+1. En `index.html`, pega tu enlace `/exec` en `var URL_SISTEMA = '';`.
+2. Sube el cambio (commit a `main`). Hostinger lo publica solo.
 3. En NIC Chile, apunta los DNS de tu dominio a los de Hostinger.
 
 > 🔒 El sistema guarda datos de menores (RUT, fechas de nacimiento, fotos). Comparte el enlace solo con los entrenadores.
