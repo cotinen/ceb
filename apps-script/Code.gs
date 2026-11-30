@@ -509,6 +509,48 @@ function exportarPagos(anio, categoria, formato) {
   }
 }
 
+/** Respaldo completo de la base de datos en Excel (una hoja por tabla). */
+function exportarRespaldo() {
+  const tz = Session.getScriptTimeZone();
+  const ahora = new Date();
+  const jugadores = leerTabla_('Jugadores');
+  const nombreJug = {};
+  jugadores.forEach(function (j) { nombreJug[j.ID] = (j.Nombres + ' ' + j.ApellidoPaterno + ' ' + (j.ApellidoMaterno || '')).trim(); });
+  const tmp = SpreadsheetApp.create('tmp_respaldo_' + Date.now());
+  try {
+    const hojas = [];
+    Object.keys(TABLAS).forEach(function (t, i) {
+      const sh = i === 0 ? tmp.getSheets()[0] : tmp.insertSheet();
+      sh.setName(t);
+      let cab = TABLAS[t].slice();
+      let filas = leerTabla_(t);
+      if (t === 'Config') filas = filas.map(function (f) { return f.Clave === 'Logo' ? { Clave: 'Logo', Valor: f.Valor ? '(imagen guardada en el sistema)' : '' } : f; });
+      if (t === 'Jugadores') filas = filas.map(function (f) { const c = Object.assign({}, f); c.Foto = f.Foto ? 'Sí' : 'No'; return c; });
+      if (t === 'Asistencias' || t === 'Pagos') { cab.splice(cab.indexOf('JugadorID') + 1, 0, 'Jugador'); filas.forEach(function (f) { f.Jugador = nombreJug[f.JugadorID] || ''; }); }
+      if (t === 'Nominas') {
+        cab.splice(cab.indexOf('Jugadores') + 1, 0, 'Convocados');
+        filas.forEach(function (f) { let l = []; try { l = JSON.parse(f.Jugadores || '[]'); } catch (e) {}
+          f.Convocados = l.map(function (x) { return (nombreJug[x.id] || x.id) + (x.conf ? ' ✓' : ' (por confirmar)'); }).join(', '); });
+      }
+      const datos = [cab].concat(filas.map(function (f) { return cab.map(function (k) { const v = f[k] === undefined ? '' : String(f[k]); return v.length > 30000 ? v.slice(0, 30000) : v; }); }));
+      sh.getRange(1, 1, datos.length, cab.length).setNumberFormat('@').setValues(datos);
+      sh.getRange(1, 1, 1, cab.length).setFontWeight('bold').setBackground('#1f3d2b').setFontColor('#ffffff');
+      sh.setFrozenRows(1);
+      sh.autoResizeColumns(1, cab.length);
+      hojas.push(t + ': ' + filas.length);
+    });
+    SpreadsheetApp.flush();
+    const url = 'https://docs.google.com/spreadsheets/d/' + tmp.getId() + '/export?format=xlsx';
+    const resp = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
+    const nombre = 'Respaldo ' + (leerConfig_().NombreClub || 'club') + ' ' + Utilities.formatDate(ahora, tz, 'yyyy-MM-dd HH.mm') + '.xlsx';
+    const r = entregar_(resp.getBlob().setName(nombre));
+    r.resumen = hojas;
+    return r;
+  } finally {
+    DriveApp.getFileById(tmp.getId()).setTrashed(true);
+  }
+}
+
 /** Ejecuta esta función una vez desde el editor para dar los permisos. */
 function autorizar() {
   prepararHojas_();

@@ -1141,7 +1141,8 @@ VISTAS.config = function () {
     '<table class="t"><thead><tr><th>Categoría</th><th>Entrenador</th><th>Cuota</th><th>Jug.</th><th></th></tr></thead><tbody>' +
     cats.map(function (k) { var n = D.jugadores.filter(function (j) { return j.Categoria === k.Nombre && j.Estado !== 'Inactivo'; }).length; return '<tr><td><b>' + h(k.Nombre) + '</b>' + (k.Activa === 'No' ? ' <span class="chip warn">Inactiva</span>' : '') + '</td><td>' + h(k.Entrenador || '—') + '</td><td>' + clp(k.Cuota || c.CuotaDefault) + '</td><td class="num">' + n + '</td><td style="text-align:right;white-space:nowrap"><button class="icon-btn" onclick="App.catForm(\'' + k.ID + '\')">' + ic('edit', 16) + '</button><button class="icon-btn" onclick="App.catEliminar(\'' + k.ID + '\')">' + ic('trash', 16) + '</button></td></tr>'; }).join('') +
     '</tbody></table></div></div>' +
-    '<div class="card mt"><h3>' + ic('nominas', 18) + 'Base de datos</h3><div class="muted" style="line-height:1.7">' + (EN_GOOGLE ? 'Todos los datos se guardan en la planilla de Google Sheets donde instalaste el sistema (hojas: Config, Categorias, Jugadores, Asistencias, Pagos, Partidos y Nominas). Los PDF y Excel exportados quedan en Google Drive, carpeta <b>Gestión Básquetbol – Exportaciones</b>.' : '<b>Estás viendo la demostración.</b> Los datos son de ejemplo y no se guardan al cerrar. Al instalar el sistema en Google Sheets (ver manual), todo queda guardado en tu planilla.') + '</div></div>';
+    '<div class="card mt"><h3>' + ic('nominas', 18) + 'Base de datos<span class="grow"></span><button class="btn pri" onclick="App.respaldo()">' + ic('excel', 16) + 'Exportar respaldo a Excel</button></h3>' +
+    '<div class="muted" style="line-height:1.7;margin-bottom:10px">El respaldo descarga <b>toda la información</b> del club en un archivo Excel, con una hoja por módulo: configuración, categorías, jugadores, asistencias, pagos, partidos y nóminas. Te recomendamos hacerlo una vez al mes.</div><div class="muted" style="line-height:1.7">' + (EN_GOOGLE ? 'Todos los datos se guardan en la planilla de Google Sheets donde instalaste el sistema (hojas: Config, Categorias, Jugadores, Asistencias, Pagos, Partidos y Nominas). Los PDF y Excel exportados quedan en Google Drive, carpeta <b>Gestión Básquetbol – Exportaciones</b>.' : '<b>Estás viendo la demostración.</b> Los datos son de ejemplo y no se guardan al cerrar. Al instalar el sistema en Google Sheets (ver manual), todo queda guardado en tu planilla.') + '</div></div>';
 };
 function cfgGuardar() {
   var o = { NombreClub: val('cNom'), Subtitulo: val('cSub'), NombreDocumentos: val('cDoc'), Ciudad: val('cCiu'), CuotaDefault: val('cCuo') };
@@ -1194,6 +1195,10 @@ var App = {
   nominaConf: nominaConf, nominaTodos: nominaTodos, nominaPrev: nominaPrev, nominaPdf: nominaPdf,
   nominaEliminar: function (id) { confirmar('¿Eliminar esta nómina?', 'Eliminar', true).then(function (ok) { if (ok) ejecutar('eliminarNomina', id).then(function () { UI.nSel = null; render(); }); }); },
   cfgGuardar: cfgGuardar, catForm: catForm, catGuardar: catGuardar,
+  respaldo: function () {
+    if (!EN_GOOGLE) { toast('Modo demostración: al instalar en Google se descarga el Excel con toda la base de datos'); return; }
+    ejecutar('exportarRespaldo').then(function (r) { resultadoExport(r); if (r && r.resumen) toast('Respaldo listo · ' + r.resumen.join(' · ')); });
+  },
   catEliminar: function (id) { var k = D.categorias.find(function (x) { return x.ID === id; }); confirmar('¿Eliminar la categoría <b>' + h(k.Nombre) + '</b>?', 'Eliminar', true).then(function (ok) { if (ok) ejecutar('eliminarCategoria', id).then(render); }); },
   subirLogo: function () { leerImagen(240, false).then(function (u) { LOGO_TMP = u; document.getElementById('logoBox').innerHTML = '<img src="' + u + '">'; toast('Logo cargado. Presiona "Guardar cambios".'); }); },
   quitarLogo: function () { LOGO_TMP = ''; document.getElementById('logoBox').innerHTML = '<div class="muted" style="text-align:center;font-size:12px">Sin logo</div>'; toast('Presiona "Guardar cambios" para confirmar.'); }
