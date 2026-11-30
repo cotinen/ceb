@@ -4,3 +4,8 @@
 </FilesMatch>
 RedirectMatch 404 ^/apps-script/
 Options -Indexes
+
+# Que los navegadores siempre pidan la versión más reciente de la página
+<FilesMatch "\.html$">
+  Header set Cache-Control "no-cache, must-revalidate"
+</FilesMatch>
